@@ -53,6 +53,11 @@ test('Simplified Chinese catalog translates newly localized UI strings', () => {
   assert.equal(translateTextNode('Debug Variables'), '调试变量')
   assert.equal(translateTextNode('Native compatibility'), '原生兼容性')
   assert.equal(translateTextNode('No variable matches.'), '没有匹配的变量。')
+  assert.equal(translateTextNode('Dark title bar'), '深色标题栏')
+  assert.equal(translateTextNode('DLSS model'), 'DLSS 模型')
+  assert.equal(translateTextNode('Color temperature'), '色温')
+  assert.equal(translateTextNode('Keep screen on'), '保持屏幕常亮')
+  assert.equal(translateTextNode('Skip start screen'), '跳过启动画面')
   assert.equal(i18n.t('Total FPS Cap'), '总帧率上限')
 })
 
