@@ -22,3 +22,5 @@
 /shaders/native-replace/*.srvs text eol=lf
 /shaders/native-replace/*.tsrvs text eol=lf
 /shaders/native-replace/*.tuavs text eol=lf
+/launcher/src/locales/tequila/*.ts text eol=lf
+/launcher/src/locales/tequila/*.json text eol=lf
