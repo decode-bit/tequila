@@ -107,10 +107,11 @@ function compilePatterns(table: Messages): [RegExp, string][] {
         const m = /^\{(\d+)\}$/.exec(part)
         if (!m) return escapeRegExp(part)
         order.push(Number(m[1]))
-        return '(.+?)'
+        // Allow empty captures so optional pieces like a plural "s" can be empty.
+        return '(.*?)'
       })
       .join('')
-    if (!order.length || body === '(.+?)') continue
+    if (!order.length || body === '(.*?)') continue
     const re = new RegExp('^' + body + '$', 's')
     // Rebuild the translation with the captured values in their original slots.
     const template = text.replace(/\{(\d+)\}/g, (_, i) => `{${order.indexOf(Number(i))}}`)

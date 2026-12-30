@@ -618,28 +618,28 @@ function refineFailureNotice(raw: string): { text: string; actions: NoticeAction
 
   const actions: NoticeAction[] = []
   if (missingFixes.length > 0) {
-    actions.push({ label: `Apply missing fixes (${missingFixes.length})`, action: 'setup-apply-all', primary: true })
-    actions.push({ label: 'Open PC Setup', action: 'notice-open-setup' })
+    actions.push({ label: t('Apply missing fixes ({0})', missingFixes.length), action: 'setup-apply-all', primary: true })
+    actions.push({ label: t('Open PC Setup'), action: 'notice-open-setup' })
   }
 
   if (isPagefileOom) {
     const pf = setupChecks.find(c => c.id === 'pagefile')
     if (pf?.fix) {
       return {
-        text: `Windows ran out of virtual memory / pagefile (os error 1455): ${pf.detail} Click below to set your pagefile to System Managed, then restart Windows.`,
+        text: t('Windows ran out of virtual memory / pagefile (os error 1455): {0} Click below to set your pagefile to System Managed, then restart Windows.', t(pf.detail)),
         actions: [
-          { label: 'Set Pagefile to System Managed', action: 'setup-apply-all', primary: true },
-          { label: 'Open PC Setup', action: 'notice-open-setup' },
-          { label: 'Open Logs Folder', action: 'open-logs' },
+          { label: t('Set Pagefile to System Managed'), action: 'setup-apply-all', primary: true },
+          { label: t('Open PC Setup'), action: 'notice-open-setup' },
+          { label: t('Open Logs Folder'), action: 'open-logs' },
         ],
       }
     }
-    const detail = pf?.status === 'warn' ? ` ${pf.detail}` : ' Free up 20+ GB on your Windows drive (or add a pagefile on another SSD) and close browsers/heavy apps.'
+    const detail = pf?.status === 'warn' ? ` ${t(pf.detail)}` : t(' Free up 20+ GB on your Windows drive (or add a pagefile on another SSD) and close browsers/heavy apps.')
     return {
-      text: `Windows ran out of virtual memory / pagefile (os error 1455): Commit limit was exhausted.${detail}`,
+      text: t('Windows ran out of virtual memory / pagefile (os error 1455): Commit limit was exhausted.{0}', detail),
       actions: [
-        { label: 'Open PC Setup', action: 'notice-open-setup' },
-        { label: 'Open Logs Folder', action: 'open-logs' },
+        { label: t('Open PC Setup'), action: 'notice-open-setup' },
+        { label: t('Open Logs Folder'), action: 'open-logs' },
       ],
     }
   }
@@ -649,43 +649,43 @@ function refineFailureNotice(raw: string): { text: string; actions: NoticeAction
     return {
       text: raw,
       actions: [
-        { label: 'Open Logs Folder', action: 'open-logs', primary: true },
-        { label: 'Open Graphics Settings', action: 'notice-open-graphics' },
+        { label: t('Open Logs Folder'), action: 'open-logs', primary: true },
+        { label: t('Open Graphics Settings'), action: 'notice-open-graphics' },
       ],
     }
   }
   if (isVramOrOom) {
-    const prefix = 'Out of video memory'
+    const prefix = t('Out of video memory')
 
     if (missingFixes.length > 0) {
-      const names = missingFixes.map(c => c.title).join(', ')
+      const names = missingFixes.map(c => t(c.title)).join(', ')
       return {
-        text: `${prefix}: ${missingFixes.length} PC Setup ${missingFixes.length === 1 ? 'fix is' : 'fixes are'} not applied yet (${names}). Apply them below and try again.`,
-        actions: [...actions, { label: 'Open Logs Folder', action: 'open-logs' }],
+        text: t('{0}: {1} PC Setup fix(es) not applied yet ({2}). Apply them below and try again.', prefix, missingFixes.length, names),
+        actions: [...actions, { label: t('Open Logs Folder'), action: 'open-logs' }],
       }
     }
 
     // All PC Setup fixes are already applied — only suggest settings not yet lowered.
     const tips: string[] = []
     const tex = String(settingValue('texture_detail') ?? 'default').toLowerCase()
-    if (tex === 'default' || tex === 'full' || tex === '0') tips.push('lower Texture Detail (-1 or -2)')
+    if (tex === 'default' || tex === 'full' || tex === '0') tips.push(t('lower Texture Detail (-1 or -2)'))
     const fg = String(settingValue('frame_generation') ?? 'off').toLowerCase()
-    if (fg !== 'off' && fg !== 'default' && fg !== '0') tips.push('try Frame Generation Off')
+    if (fg !== 'off' && fg !== 'default' && fg !== '0') tips.push(t('try Frame Generation Off'))
     const mode = String(settingValue('upscaler_mode') ?? '').toLowerCase()
     if (mode === 'native' || mode === 'ultra quality' || mode === 'quality') {
-      tips.push('lower Upscaler Mode to Balanced or Performance')
+      tips.push(t('lower Upscaler Mode to Balanced or Performance'))
     }
     if (config.launch.console === 'series-x') {
-      tips.push('try Series S profile to cut VRAM usage')
+      tips.push(t('try Series S profile to cut VRAM usage'))
     }
     if (warnings.length > 0) {
-      tips.push(`check ${warnings.map(w => w.title).join(', ')} in PC Setup`)
+      tips.push(t('check {0} in PC Setup', warnings.map(w => t(w.title)).join(', ')))
     }
-    tips.push('close browsers and overlays (Discord, GeForce Experience, RivaTuner)')
+    tips.push(t('close browsers and overlays (Discord, GeForce Experience, RivaTuner)'))
 
-    const nextStep = tips.length > 0 ? `To reduce GPU memory pressure: ${tips.join('; ')}.` : ''
+    const nextStep = tips.length > 0 ? t('To reduce GPU memory pressure: {0}.', tips.join('; ')) : ''
     return {
-      text: `${prefix}: your PC Setup checks already pass. ${nextStep} If it keeps happening, share your logs from Open Logs Folder.`,
+      text: t('{0}: your PC Setup checks already pass. {1} If it keeps happening, share your logs from Open Logs Folder.', prefix, nextStep),
       actions: [
         { label: 'Open Graphics Settings', action: 'notice-open-graphics', primary: true },
         { label: 'Open Logs Folder', action: 'open-logs' },
@@ -1438,13 +1438,14 @@ function updateHeroLiveReadout(): void {
   const effective = el('telemetry-runtime')
   if (effective) {
     effective.hidden = !runtime.told
-    const asyncState = runtime.workers > 5 ? 'off (worker limit)' : runtime.async
+    const asyncRaw = runtime.workers > 5 ? 'off (worker limit)' : runtime.async
+    const asyncState = asyncRaw === 'on' ? t('On') : asyncRaw === 'off' ? t('Off') : t(asyncRaw)
     effective.textContent = [
-      'Workers ' + (runtime.workers || '…'),
-      'Game async ' + asyncState,
-      ...(runtime.direct ? ['ReBAR writes active'] : []),
-      ...(runtime.ahead ? ['Submit ahead active'] : []),
-      ...(runtime.cpuDetile ? ['CPU detiling requested'] : []),
+      t('Workers {0}', runtime.workers || '…'),
+      t('Game async {0}', asyncState),
+      ...(runtime.direct ? [t('ReBAR writes active')] : []),
+      ...(runtime.ahead ? [t('Submit ahead active')] : []),
+      ...(runtime.cpuDetile ? [t('CPU detiling requested')] : []),
     ].join(' · ')
   }
   const sinceEl = el('telemetry-since')
@@ -2036,8 +2037,8 @@ function renderTitleSettingRow(def: Definition): string {
 }
 
 function describeCpuValues(workers: number, asyncCompute: boolean): string {
-  const w = workers === 0 ? 'engine Auto workers' : `${workers} workers`
-  return `${w}, async compute ${asyncCompute ? 'on' : 'off'}`
+  const w = workers === 0 ? t('Auto Subrender Workers') : t('{0} Subrender Workers', workers)
+  return t('{0}, Async Compute {1}', w, asyncCompute ? t('On') : t('Off'))
 }
 
 /** Whether 3x and 4x are to be had, while the native engine is chosen. */
@@ -2051,14 +2052,27 @@ function cpuProfileNotes(): string {
   const id = config.launch.cpuProfile
   let detail: string
   if (id === 'custom') {
-    detail = 'Uses your manual Subrender Workers and Async Compute settings.'
+    detail = t('Uses your manual Subrender Workers and Async Compute settings.')
   } else if (id === 'auto') {
-    detail = hardware
-      ? hardware.cpuAuto.reason
-      : 'Detecting your CPU…'
+    if (hardware) {
+      const name = hardware.cpu.name || t('an unidentified CPU')
+      const values = hardware.cpuAuto.values
+      const chosenLabel = hardware.cpuAuto.profile === 'x3d' ? 'AMD X3D' : t('Intel P+E cores')
+      const vals = describeCpuValues(values.workers, values.asyncCompute)
+      if (hardware.cpuAuto.profile === 'x3d') {
+        detail = t('Detected {0} ({1} threads) with AMD 3D V-Cache. Auto uses the {2} profile values: {3}.', name, hardware.cpu.logicalCores, chosenLabel, vals)
+      } else if (hardware.cpuAuto.profile === 'hybrid') {
+        detail = t('Detected {0} ({1} threads) with performance and efficiency cores. Auto uses the {2} profile values: {3}.', name, hardware.cpu.logicalCores, chosenLabel, vals)
+      } else {
+        const what = hardware.cpu.hybrid === false ? t('no efficiency cores and no 3D V-Cache') : t('no 3D V-Cache (core layout unknown)')
+        detail = t('Detected {0} ({1} threads), {2}. Auto keeps the standard values: {3}.', name, hardware.cpu.logicalCores, what, vals)
+      }
+    } else {
+      detail = t('Detecting your CPU…')
+    }
   } else {
     const p = hardware?.cpuProfiles.find(profile => profile.id === id)
-    detail = p ? `Applies ${describeCpuValues(p.workers, p.asyncCompute)}.` : ''
+    detail = p ? t('Applies {0}.', describeCpuValues(p.workers, p.asyncCompute)) : ''
   }
   return `
         <p class="setting-desc exp-note">Experimental — values are still being tuned with tester feedback. Switch back to Custom if anything gets worse.</p>
@@ -4982,21 +4996,21 @@ function renderTequilaMigration(): string {
   const savesMeta = !p
     ? 'Scanning…'
     : savesAvail
-      ? `${p.saveSlots > 0 ? `${p.saveSlots} story slot${p.saveSlots === 1 ? '' : 's'} · ` : ''}${p.saveFiles} file${p.saveFiles === 1 ? '' : 's'} (${formatBytes(p.saveBytes)})`
+      ? `${p.saveSlots > 0 ? (p.saveSlots === 1 ? t('{0} story slot', p.saveSlots) : t('{0} story slots', p.saveSlots)) + ' · ' : ''}${p.saveFiles === 1 ? t('{0} file ({1})', p.saveFiles, formatBytes(p.saveBytes)) : t('{0} files ({1})', p.saveFiles, formatBytes(p.saveBytes))}`
       : p.sameDataDir
         ? 'Same profile folder'
         : 'No save files detected'
   const modsMeta = !p
     ? 'Scanning…'
     : modsAvail
-      ? `${p.modFiles} file${p.modFiles === 1 ? '' : 's'} (${formatBytes(p.modBytes)}) · mods, native/mods & VISE proxies`
+      ? (p.modFiles === 1 ? t('{0} file ({1})', p.modFiles, formatBytes(p.modBytes)) : t('{0} files ({1})', p.modFiles, formatBytes(p.modBytes))) + ' · ' + t('mods, native/mods & VISE proxies')
       : p.sameInstallDir
         ? 'Same install folder'
         : 'No mods or VISE plugins detected'
   const settingsMeta = !p
     ? 'Scanning…'
     : settingsAvail
-      ? `${p.settingsFiles} settings file${p.settingsFiles === 1 ? '' : 's'} (.ini / .json)`
+      ? (p.settingsFiles === 1 ? t('{0} settings file ({1})', p.settingsFiles, '.ini / .json') : t('{0} settings files ({1})', p.settingsFiles, '.ini / .json'))
       : p.sameDataDir
         ? 'Same profile folder'
         : 'No settings files detected'
@@ -5037,7 +5051,7 @@ function renderTequilaMigration(): string {
     : p.sameDataDir && p.sameInstallDir && !shadersAvail
       ? `<div class="empty-state">The selected folder is already this TEQUILA installation. Pick your older TEQUILA folder instead.</div>`
       : !p.found
-        ? `<div class="empty-state">No previous TEQUILA data found at <code>${esc(p.sourceDir || 'default profile')}</code>. Use <strong>Pick TEQUILA folder</strong> to select your older TEQUILA folder manually.</div>`
+        ? `<div class="empty-state">${t('No previous TEQUILA data found at <code>{0}</code>. Use <strong>Pick TEQUILA folder</strong> to select your older TEQUILA folder manually.', esc(p.sourceDir || t('default profile')))}</div>`
         : `
           <div class="vk-opt-grid">
             <label class="vk-opt-tile${savesAvail ? '' : ' is-disabled'}${tequilaOptions.saves && savesAvail ? ' is-checked' : ''}">
@@ -5144,7 +5158,7 @@ function renderVkMigration(): string {
   const savesMeta = !p
     ? 'Scanning…'
     : savesAvail
-      ? `${p.saveSlots > 0 ? `${p.saveSlots} story slot${p.saveSlots === 1 ? '' : 's'} · ` : ''}${p.saveFiles} file${p.saveFiles === 1 ? '' : 's'} (${formatBytes(p.saveBytes)})`
+      ? `${p.saveSlots > 0 ? (p.saveSlots === 1 ? t('{0} story slot', p.saveSlots) : t('{0} story slots', p.saveSlots)) + ' · ' : ''}${p.saveFiles === 1 ? t('{0} file ({1})', p.saveFiles, formatBytes(p.saveBytes)) : t('{0} files ({1})', p.saveFiles, formatBytes(p.saveBytes))}`
       : 'No save files detected'
   const settingsMeta = !p
     ? 'Scanning…'
@@ -5179,7 +5193,7 @@ function renderVkMigration(): string {
     : p.sameAsCurrent
       ? `<div class="empty-state">The selected folder is already TEQUILA's own profile folder. Pick your VK folder instead.</div>`
       : !p.found
-        ? `<div class="empty-state">No VK profile found${p.sourceDir ? ` at <code>${esc(p.sourceDir)}</code>` : ''}. Use <strong>Pick VK folder</strong> to select it manually.</div>`
+        ? `<div class="empty-state">${p.sourceDir ? t('No VK profile found at <code>{0}</code>. Use <strong>Pick VK folder</strong> to select it manually.', esc(p.sourceDir)) : t('No VK profile found. Use <strong>Pick VK folder</strong> to select it manually.')}</div>`
         : `
           <div class="vk-opt-grid">
             <label class="vk-opt-tile${savesAvail ? '' : ' is-disabled'}${vkOptions.saves && savesAvail ? ' is-checked' : ''}">
@@ -5582,11 +5596,11 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       } catch {
         copied = false
       }
-      const where = bundle.savedTo ? ` Saved to ${bundle.savedTo}.` : ''
+      const where = bundle.savedTo ? t(' Saved to {0}.', bundle.savedTo) : ''
       setNotice(
         copied
-          ? `Support bundle copied to the clipboard.${where} User names and personal paths are replaced with <USER>; check it before sharing.`
-          : `Could not copy to the clipboard.${where}`,
+          ? t('Support bundle copied to the clipboard.{0} User names and personal paths are replaced with <USER>; check it before sharing.', where)
+          : t('Could not copy to the clipboard.{0}', where),
         !copied && !bundle.savedTo,
         [{ label: 'Open Logs Folder', action: 'open-logs' }],
       )
